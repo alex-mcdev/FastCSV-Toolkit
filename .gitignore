@@ -1,0 +1,14 @@
+# runtime artefacts
+*.log
+*.pyc
+
+# local env
+env/
+.venv/
+
+# tooling
+node_modules/
+AGENTS.md
+
+# macOS leftovers
+.DS_Store
