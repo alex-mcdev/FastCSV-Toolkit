@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, Sequence, Tuple
 
 
 @dataclass
@@ -14,6 +15,9 @@ class ColumnSummary:
     sample_values: Sequence[str]
     unique_count: int
     empty_count: int
+    type_hint: str
+    top_values: Sequence[Tuple[str, int]]
+    oddballs: Sequence[str]
 
 
 def parse_args() -> argparse.Namespace:
@@ -56,7 +60,20 @@ def summarize_columns(rows: Iterable[dict[str, str]], limit: int) -> list[Column
         nonempty = [val for val in values if val]
         unique = len(set(values))
         sample = [val for val in values if val][:limit]
-        summaries.append(ColumnSummary(name=name, sample_values=sample, unique_count=unique, empty_count=len(values) - len(nonempty)))
+        type_hint = infer_column_type(nonempty)
+        top_values = Counter(values).most_common(3)
+        oddballs = identify_oddballs(values)
+        summaries.append(
+            ColumnSummary(
+                name=name,
+                sample_values=sample,
+                unique_count=unique,
+                empty_count=len(values) - len(nonempty),
+                type_hint=type_hint,
+                top_values=top_values,
+                oddballs=oddballs,
+            )
+        )
 
     return summaries
 
@@ -75,13 +92,48 @@ def report(summaries: Sequence[ColumnSummary], quiet: bool) -> None:
         return
 
     for summary in summaries:
-        if not quiet:
-            print(f"Column: {summary.name}")
-            print(f"  Unique values: {summary.unique_count}")
-            print(f"  Missing entries: {summary.empty_count}")
-            if summary.sample_values:
-                print(f"  Sampled: {', '.join(summary.sample_values)}")
-            print()
+        if quiet:
+            continue
+        print(f"Column: {summary.name}")
+        print(f"  Type hint: {summary.type_hint}")
+        print(f"  Unique values: {summary.unique_count}")
+        print(f"  Missing entries: {summary.empty_count}")
+        if summary.sample_values:
+            print(f"  Sampled: {', '.join(summary.sample_values)}")
+        if summary.top_values:
+            top = ', '.join(f\"{value} ({count})\" for value, count in summary.top_values)
+            print(f\"  Top values: {top}\")
+        if summary.oddballs:
+            print(f\"  Oddballs: {', '.join(summary.oddballs)}\")
+        print()
+
+
+def infer_column_type(values: Sequence[str]) -> str:
+    """Guess if values behave like ints, floats, or plain text."""
+    if not values:
+        return \"empty\"
+
+    for label, converter in ((\"int\", int), (\"float\", float)):
+        try:
+            for value in values:
+                converter(value)
+        except ValueError:
+            continue
+        else:
+            return label
+
+    return \"text\"
+
+
+def identify_oddballs(values: Sequence[str]) -> Sequence[str]:
+    """Return values that are very rare in the observed column."""
+    if not values:
+        return []
+
+    counts = Counter(values)
+    threshold = max(1, len(values) // 15)
+    oddballs = [value for value, count in counts.items() if count <= threshold]
+    return oddballs[:5]
 
 
 def main() -> None:
