@@ -14,3 +14,14 @@ I built this in spare evenings to mimic how I would approach a sketchy dataset b
 - Add more column-typing helpers (dates, balances, geopoints).
 - Experiment with light-weight chart exports (ASCII + markdown snippets).
 - Layer in a tiny interactive mode.
+
+## Getting started
+1. Install any needed helpers (I keep it to the Python standard library so just use your normal interpreter).
+2. Run `python3 -m src.aurora data/sample-observations.csv` or drop `data/sample-observations.csv` into the `bin/aurora` starter script.
+3. Check `aurora-notes.log` beside the dataset for the tiny session breadcrumb log.
+
+## Sample data
+- `data/sample-observations.csv` contains a small mix of scores and review flags to exercise the oddball detector.
+
+## Testing
+- There is a simple `tests/test_aurora.py` that exercises the inference helpers with `pytest tests/test_aurora.py`.
