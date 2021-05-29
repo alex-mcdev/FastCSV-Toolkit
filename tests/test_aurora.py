@@ -1,4 +1,9 @@
-from src.aurora import infer_column_type, identify_oddballs, summarize_columns
+from src.aurora import (
+    infer_column_type,
+    identify_oddballs,
+    render_value_histogram,
+    summarize_columns,
+)
 
 
 def test_infer_column_type_numbers():
@@ -21,3 +26,8 @@ def test_summarize_columns_maintains_samples():
     ]
     summaries = summarize_columns(rows, limit=2)
     assert any(s.name == "foo" and len(s.sample_values) == 2 for s in summaries)
+
+
+def test_histogram_shows_value_length():
+    histogram = render_value_histogram([("a", 3), ("b", 1)])
+    assert "a:" in histogram and "b:" in histogram

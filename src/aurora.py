@@ -101,10 +101,13 @@ def report(summaries: Sequence[ColumnSummary], quiet: bool) -> None:
         if summary.sample_values:
             print(f"  Sampled: {', '.join(summary.sample_values)}")
         if summary.top_values:
-            top = ', '.join(f\"{value} ({count})\" for value, count in summary.top_values)
-            print(f\"  Top values: {top}\")
+            top = ', '.join(f"{value} ({count})" for value, count in summary.top_values)
+            print(f"  Top values: {top}")
+            histogram = render_value_histogram(summary.top_values)
+            if histogram:
+                print(f"  Histogram: {histogram}")
         if summary.oddballs:
-            print(f\"  Oddballs: {', '.join(summary.oddballs)}\")
+            print(f"  Oddballs: {', '.join(summary.oddballs)}")
         print()
 
 
@@ -134,6 +137,23 @@ def identify_oddballs(values: Sequence[str]) -> Sequence[str]:
     threshold = max(1, len(values) // 15)
     oddballs = [value for value, count in counts.items() if count <= threshold]
     return oddballs[:5]
+
+
+def render_value_histogram(top_values: Sequence[Tuple[str, int]], width: int = 20) -> str:
+    """Render a tiny histogram that can live on a single line."""
+    if not top_values:
+        return ""
+
+    max_count = max(count for _, count in top_values)
+    if max_count == 0:
+        return ""
+
+    bars = []
+    for value, count in top_values:
+        length = max(1, int((count / max_count) * width))
+        bars.append(f"{value}: {'█' * length}")
+
+    return " | ".join(bars)
 
 
 def main() -> None:
